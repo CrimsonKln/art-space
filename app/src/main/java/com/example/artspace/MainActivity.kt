@@ -21,15 +21,17 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.artspace.ui.theme.ArtSpaceTheme
 
 class MainActivity : ComponentActivity() {
@@ -39,9 +41,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             ArtSpaceTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    ArtLayout(modifier = Modifier
-                        .padding(innerPadding)
-                        .consumeWindowInsets(innerPadding))
+                    ArtLayout(
+                        modifier = Modifier
+                            .padding(innerPadding)
+                            .consumeWindowInsets(innerPadding)
+                    )
                 }
             }
         }
@@ -49,36 +53,50 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun ArtLayout(modifier: Modifier = Modifier) {
+fun ArtLayout(modifier: Modifier = Modifier, viewModel: MainViewModel = viewModel()) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(start = 20.dp, end = 20.dp, top = 32.dp, bottom = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        ArtworkWall(modifier = Modifier
-            .weight(4F)
-            .fillMaxWidth()
-            .padding(bottom = 24.dp))
-        ArtworkInformation(modifier = Modifier
-            .weight(1F)
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.primaryContainer)
-            .padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 16.dp))
-        ArtworkNavButtons(modifier = Modifier
-            .weight(0.5F)
-            .fillMaxWidth())
+        ArtworkWall(
+            imageID = uiState.imageID,
+            modifier = Modifier
+                .weight(4F)
+                .fillMaxWidth()
+                .padding(bottom = 24.dp)
+        )
+        ArtworkInformation(
+            title = uiState.title,
+            authorAndYear = uiState.authorAndYear,
+            modifier = Modifier
+                .weight(1F)
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.primaryContainer)
+                .padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 16.dp)
+        )
+        ArtworkNavButtons(
+            previousAction = viewModel::onClickPrevious,
+            nextAction = viewModel::onClickNext,
+            hasNext = uiState.hasNext,
+            hasPrevious = uiState.hasPrevious,
+            modifier = Modifier
+                .weight(0.5F)
+                .fillMaxWidth())
     }
 }
 
 @Composable
-fun ArtworkWall(modifier: Modifier = Modifier) {
+fun ArtworkWall(imageID: Int, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
         shadowElevation = 8.dp
     ) {
         Image(
-            painter = painterResource(R.drawable.artlayout),
+            painter = painterResource(imageID),
             contentDescription = null,
             modifier = Modifier.padding(12.dp)
         )
@@ -86,18 +104,18 @@ fun ArtworkWall(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ArtworkInformation(modifier: Modifier = Modifier) {
+fun ArtworkInformation(title: String, authorAndYear: String, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = "Piece of Compose",
+            text = title,
             fontSize = 24.sp
         )
         Spacer(modifier = Modifier.size(4.dp))
         Text(
-            text = "CrimsonKln (2026)",
+            text = authorAndYear,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold
         )
@@ -105,17 +123,23 @@ fun ArtworkInformation(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ArtworkNavButtons(modifier: Modifier = Modifier) {
+fun ArtworkNavButtons(
+    previousAction: () -> Unit,
+    nextAction: () -> Unit,
+    hasNext: Boolean,
+    hasPrevious: Boolean,
+    modifier: Modifier = Modifier
+) {
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Button(onClick = {}) {
-            Text(text = "Previous")
+        Button(onClick = previousAction, enabled = hasPrevious) {
+            Text(text = stringResource(R.string.previous_button))
         }
-        Button(onClick = {}) {
-            Text(text = "Next")
+        Button(onClick = nextAction, enabled = hasNext) {
+            Text(text = stringResource(R.string.next_button))
         }
     }
 }
@@ -124,6 +148,6 @@ fun ArtworkNavButtons(modifier: Modifier = Modifier) {
 @Composable
 fun GreetingPreview() {
     ArtSpaceTheme {
-        ArtLayout()
+        ArtLayout(viewModel = viewModel())
     }
 }
